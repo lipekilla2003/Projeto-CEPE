@@ -1,0 +1,314 @@
+<title>Protótipo Módulo CEPE</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: barra superior + área de trabalho por perfil + painel lateral com o registro de requisições simuladas */
+:root{
+  --bg:#F5F3F1; --surface:#FFFFFF; --fg:#1F1B1A; --muted:#6A625F; --line:#DCD5D1;
+  --accent:#9B1C1C; --accent-fg:#FFFFFF; --soft:#EFEAE7;
+  --ok:#1F6F47; --ok-bg:#E1F2E8; --warn:#7A5200; --warn-bg:#FFF0CC; --bad:#9B1C1C; --bad-bg:#FBE3E3; --info:#1D4C7A; --info-bg:#E2EDF8;
+  --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#171413; --surface:#211D1C; --fg:#F1ECEA; --muted:#A59C98; --line:#3A3331; --accent:#E06B6B; --accent-fg:#1A0E0E; --soft:#2A2523;
+  --ok:#6FCF9B; --ok-bg:#16301F; --warn:#F0C766; --warn-bg:#3A2E10; --bad:#F09090; --bad-bg:#3C1B1B; --info:#8DBDEB; --info-bg:#172A3E; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#171413; --surface:#211D1C; --fg:#F1ECEA; --muted:#A59C98; --line:#3A3331; --accent:#E06B6B; --accent-fg:#1A0E0E; --soft:#2A2523;
+  --ok:#6FCF9B; --ok-bg:#16301F; --warn:#F0C766; --warn-bg:#3A2E10; --bad:#F09090; --bad-bg:#3C1B1B; --info:#8DBDEB; --info-bg:#172A3E; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--font);padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:0 32px}
+h1,h2,h3{margin:0;line-height:1.25;text-wrap:balance}
+h2{font-size:17px;font-weight:600} h3{font-size:14px;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line)}
+.brand{display:flex;flex-direction:column}
+.brand b{font-size:16px;font-weight:600} .brand span{font-size:12px;color:var(--muted)}
+.ver{font:500 11px var(--mono);background:var(--soft);padding:2px 6px;border-radius:4px;margin-left:6px}
+.session{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+.tok{font:11px var(--mono);color:var(--muted);background:var(--soft);padding:3px 7px;border-radius:4px}
+.btn{border:1px solid var(--line);background:var(--surface);padding:7px 12px;border-radius:6px;cursor:pointer;min-height:34px}
+.btn:hover{background:var(--soft)} .btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:500}
+.btn.primary:hover{filter:brightness(1.08)} .btn.sm{padding:4px 9px;min-height:28px;font-size:12.5px}
+.btn.ghost{border-style:dashed;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;margin-top:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.panel+.panel{margin-top:16px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 12px;cursor:pointer;font-size:13px}
+.tab[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th{font:500 11px var(--font);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.id{font:12px var(--mono);color:var(--muted)}
+.pill{display:inline-block;font-size:12px;font-weight:500;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.s-SUBMETIDO{background:var(--info-bg);color:var(--info)} .s-EM_ANALISE{background:var(--warn-bg);color:var(--warn)}
+.s-APROVADO{background:var(--ok-bg);color:var(--ok)} .s-COM_PENDENCIAS{background:var(--warn-bg);color:var(--warn)} .s-REPROVADO{background:var(--bad-bg);color:var(--bad)}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label{display:block;font-size:12.5px;font-weight:500;margin-bottom:3px}
+input[type=text],input[type=date],select,textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:7px 9px}
+textarea{min-height:72px;resize:vertical}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form .full{grid-column:1/-1} @media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}}
+.err{background:var(--bad-bg);color:var(--bad);border-radius:6px;padding:8px 12px;margin-top:10px}
+.err ul{margin:4px 0 0;padding-left:18px}
+.login{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.user{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:12px;text-align:left;cursor:pointer}
+.user:hover{border-color:var(--accent)} .user b{display:block} .user span{font-size:12.5px;color:var(--muted)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:16px}
+.kpi div{background:var(--soft);border-radius:6px;padding:10px 12px}
+.kpi b{display:block;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.bar{display:grid;grid-template-columns:120px 1fr 28px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.bar i{display:block;height:10px;background:var(--accent);border-radius:3px;min-width:2px}
+.bar .track{background:var(--soft);border-radius:3px}
+.bar span:last-child{font-variant-numeric:tabular-nums;text-align:right}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{padding:6px 0 6px 14px;border-left:2px solid var(--line);font-size:13px;position:relative}
+.hist li::before{content:"";position:absolute;left:-5px;top:12px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.log{font:11.5px/1.5 var(--mono);max-height:420px;overflow:auto}
+.log div{padding:3px 0;border-bottom:1px dashed var(--line)}
+.code{font-weight:500;padding:0 4px;border-radius:3px}
+.c2{background:var(--ok-bg);color:var(--ok)} .c4{background:var(--bad-bg);color:var(--bad)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:8px;max-width:90vw;z-index:20}
+.note{background:var(--info-bg);color:var(--info);border-radius:6px;padding:8px 12px;font-size:12.5px;margin-bottom:12px}
+dl{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;margin:0} dt{color:var(--muted)} dd{margin:0}
+@media(max-width:600px){dl{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.btn{transition:background .12s}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><b>PPP · Módulo CEPE <span class="ver" id="ver">protótipo v0.1</span></b><span>Fatec Pompeia · Gestão de projetos de Ensino, Pesquisa e Extensão</span></div>
+    <div class="session" id="session"></div>
+  </header>
+  <div class="grid">
+    <main id="main"></main>
+    <aside>
+      <div class="panel">
+        <div class="head"><h3>Requisições simuladas</h3><button class="btn sm" data-a="limparlog">Limpar</button></div>
+        <p class="small muted" style="margin:0 0 8px">Cada ação chama uma rota fictícia da API e mostra o código HTTP que o back-end real deve devolver.</p>
+        <div class="log" id="log" aria-live="polite"></div>
+      </div>
+      <div class="panel">
+        <h3>Sobre este protótipo</h3>
+        <p class="small muted" style="margin:6px 0 10px">Os dados são de exemplo e ficam apenas neste navegador. Login, banco, armazenamento de arquivos e e-mail são simulados. Não há servidor.</p>
+        <button class="btn sm" data-a="reset">Restaurar dados de exemplo</button>
+      </div>
+    </aside>
+  </div>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function(){
+const USERS=[
+ {id:'u1',nome:'Prof. Carlos Mendes',roles:['PROPONENTE'],desc:'Professor proponente'},
+ {id:'u2',nome:'Profa. Ana Souza',roles:['PROPONENTE','AVALIADOR'],desc:'Proponente e parecerista'},
+ {id:'u3',nome:'Prof. Marcos Lima',roles:['AVALIADOR'],desc:'Parecerista'},
+ {id:'u4',nome:'Profa. Eloiza Capelocci',roles:['COORDENACAO'],desc:'Coordenação da CEPE'},
+ {id:'u5',nome:'Direção Executiva',roles:['DIRECAO'],desc:'Direção da unidade'}];
+const ROLE={PROPONENTE:'Proponente',AVALIADOR:'Avaliador',COORDENACAO:'Coordenação',DIRECAO:'Direção'};
+const ST={SUBMETIDO:'Submetido',EM_ANALISE:'Em análise',APROVADO:'Aprovado',COM_PENDENCIAS:'Com pendências',REPROVADO:'Reprovado'};
+const TIPOS=['Ensino','Pesquisa','Extensão'];
+const FLOW={SUBMETIDO:['EM_ANALISE'],EM_ANALISE:['APROVADO','COM_PENDENCIAS','REPROVADO'],COM_PENDENCIAS:['SUBMETIDO']};
+const KEY='cepe-proto-v01';
+const uname=id=>(USERS.find(u=>u.id===id)||{}).nome||'—';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const hhmm=()=>new Date().toLocaleTimeString('pt-BR');
+
+function seed(){
+  const h=(to,by,n,from)=>({de:from||null,para:to,por:by,em:'20/10/2026 09:00',obs:n||''});
+  const P=(id,u,tipo,t,r,st,av,hist,parecer,anexo)=>({id,proponente:u,tipo,titulo:t,resumo:r,inicio:'2027-02-01',fim:'2027-12-15',integrantes:['Orientador(a) – '+uname(u),'Bolsista – a definir'],anexo:anexo||'proposta_'+id+'.pdf (1,2 MB)',status:st,avaliador:av||null,parecer:parecer||null,historico:hist});
+  return {seq:5,log:[],projetos:[
+   P('P-0001','u1','Extensão','Oficina de Robótica para Escolas Públicas','Oficinas semanais de robótica educacional para alunos do ensino fundamental de escolas públicas de Pompeia, conduzidas por estudantes da Fatec.','APROVADO','u3',[h('SUBMETIDO','u1','Cadastro do projeto'),h('EM_ANALISE','u4','Avaliador atribuído: '+uname('u3'),'SUBMETIDO'),h('APROVADO','u3','Parecer emitido','EM_ANALISE')],{resultado:'APROVADO',texto:'Proposta alinhada às diretrizes de extensão. Cronograma e público-alvo bem definidos.',por:'u3',em:'22/10/2026 14:10'}),
+   P('P-0002','u2','Pesquisa','Detecção de Pragas em Cultivos com Visão Computacional','Treinamento de modelos de visão computacional para identificar pragas em lavouras de café a partir de fotos tiradas em campo por produtores da região.','SUBMETIDO',null,[h('SUBMETIDO','u2','Cadastro do projeto')]),
+   P('P-0003','u1','Ensino','Metodologia Ativa em Banco de Dados','Aplicação de aprendizagem baseada em projetos nas disciplinas de banco de dados, com avaliação de desempenho dos estudantes ao longo de dois semestres.','EM_ANALISE','u3',[h('SUBMETIDO','u1','Cadastro do projeto'),h('EM_ANALISE','u4','Avaliador atribuído: '+uname('u3'),'SUBMETIDO')]),
+   P('P-0004','u2','Extensão','Inclusão Digital para a Terceira Idade','Cursos curtos de uso seguro de celular e serviços públicos digitais para idosos, em parceria com o centro de convivência do município.','COM_PENDENCIAS','u3',[h('SUBMETIDO','u2','Cadastro do projeto'),h('EM_ANALISE','u4','Avaliador atribuído: '+uname('u3'),'SUBMETIDO'),h('COM_PENDENCIAS','u3','Parecer emitido','EM_ANALISE')],{resultado:'COM_PENDENCIAS',texto:'Detalhar o plano de acompanhamento dos participantes e informar a carga horária de cada oficina.',por:'u3',em:'23/10/2026 10:30'}),
+   P('P-0005','u1','Pesquisa','Análise de Dados da Cafeicultura Regional','Levantamento e análise de dados de produtividade de cafezais da região para apoiar decisões de manejo.','SUBMETIDO',null,[h('SUBMETIDO','u1','Cadastro do projeto')])
+  ]};
+}
+let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!S||!S.projetos)S=seed();
+const mem={session:null,ui:{filtro:'',tipo:'',detalhe:null,novo:false,erros:null}};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ---- API simulada ---- */
+class ApiError extends Error{constructor(c,m){super(m);this.code=c}}
+function call(method,path,roles,fn){
+  const ss=mem.session;
+  const log=(code)=>{S.log.unshift({t:hhmm(),method,path,code,u:ss?uname(ss.user):'anônimo'});S.log=S.log.slice(0,60)};
+  try{
+    if(!ss||ss.expirado){log(401);toast('401 – sessão expirada. Entre novamente.');mem.session=null;render();return {erro:401}}
+    if(roles&&!roles.includes(ss.papel)){throw new ApiError(403,'Acesso negado para o perfil '+ROLE[ss.papel])}
+    const r=fn(); log(r&&r.created?201:200); save(); return {ok:true,r};
+  }catch(e){
+    if(!(e instanceof ApiError))throw e;
+    log(e.code); toast(e.code+' – '+e.message); return {erro:e.code}
+  }
+}
+function audit(p,para,por,obs){const de=p.status;p.status=para;p.historico.push({de,para,por,em:now(),obs:obs||''})}
+function transicao(p,para,por,obs){
+  if(!(FLOW[p.status]||[]).includes(para))throw new ApiError(422,'Transição inválida: '+ST[p.status]+' → '+ST[para]+'. Status não alterado.');
+  audit(p,para,por,obs)
+}
+
+/* ---- ações ---- */
+const A={
+ login(id){const u=USERS.find(x=>x.id===id);mem.session={user:id,papel:u.roles[0],expirado:false,token:'eyJ'+btoa(id+':'+Date.now()).replace(/=/g,'').slice(0,14)+'…'};
+   mem.ui={filtro:'',tipo:'',detalhe:null,novo:false,erros:null};
+   S.log.unshift({t:hhmm(),method:'POST',path:'/auth/login (Projeto 1 simulado)',code:200,u:u.nome});save();render()},
+ sair(){mem.session=null;render()},
+ papel(r){mem.session.papel=r;mem.ui={filtro:'',tipo:'',detalhe:null,novo:false,erros:null};render()},
+ expirar(){mem.session.expirado=true;toast('Token marcado como expirado. A próxima ação deve retornar 401.')},
+ reset(){S=seed();save();mem.ui.detalhe=null;render();toast('Dados de exemplo restaurados.')},
+ limparlog(){S.log=[];save();renderLog()},
+ novo(){mem.ui.novo=!mem.ui.novo;mem.ui.erros=null;render()},
+ ver(id){
+   const r=call('GET','/projetos/'+id,['PROPONENTE','AVALIADOR','COORDENACAO','DIRECAO'],()=>{
+     const p=S.projetos.find(x=>x.id===id),ss=mem.session;
+     if(ss.papel==='PROPONENTE'&&p.proponente!==ss.user)throw new ApiError(403,'Este projeto pertence a outro professor.');
+     if(ss.papel==='AVALIADOR'&&p.avaliador!==ss.user)throw new ApiError(403,'Projeto não atribuído a você.');
+     if(ss.papel==='DIRECAO')throw new ApiError(403,'A Direção acessa apenas indicadores.');
+     mem.ui.detalhe=id;mem.ui.erros=null;return p});
+   render()},
+ fechar(){mem.ui.detalhe=null;render()},
+ filtro(k,v){mem.ui[k]=v;render()},
+ atribuir(id){
+   const sel=document.getElementById('av-'+id);const av=sel.value;
+   if(!av){toast('Escolha um avaliador.');return}
+   call('POST','/projetos/'+id+'/avaliador',['COORDENACAO'],()=>{
+     const p=S.projetos.find(x=>x.id===id);
+     if(av===p.proponente)throw new ApiError(403,'Conflito de interesse: o proponente não pode avaliar o próprio projeto.');
+     transicao(p,'EM_ANALISE',mem.session.user,'Avaliador atribuído: '+uname(av));p.avaliador=av;toast('Avaliador atribuído. Status: Em análise.')});
+   render()},
+ parecer(id){
+   const f=document.getElementById('pf-'+id);const res=f.querySelector('input[name=res]:checked');const txt=f.querySelector('textarea').value.trim();
+   const erros=[];if(!res)erros.push('Escolha o resultado do parecer.');if(txt.length<20)erros.push('A justificativa precisa de pelo menos 20 caracteres.');
+   if(erros.length){mem.ui.erros=erros;mem.ui.errId=id;render();return}
+   mem.ui.erros=null;
+   const r=call('POST','/projetos/'+id+'/parecer',['AVALIADOR'],()=>{
+     const p=S.projetos.find(x=>x.id===id);
+     if(p.proponente===mem.session.user)throw new ApiError(403,'Conflito de interesse: você é proponente deste projeto.');
+     if(p.avaliador!==mem.session.user)throw new ApiError(403,'Projeto não atribuído a você.');
+     transicao(p,res.value,mem.session.user,'Parecer emitido');p.parecer={resultado:res.value,texto:txt,por:mem.session.user,em:now()};toast('Parecer registrado. Status: '+ST[res.value]+'.')});
+   if(r.ok)mem.ui.detalhe=null;render()},
+ reenviar(id){
+   call('PUT','/projetos/'+id+'/reenvio',['PROPONENTE'],()=>{
+     const p=S.projetos.find(x=>x.id===id);if(p.proponente!==mem.session.user)throw new ApiError(403,'Este projeto pertence a outro professor.');
+     transicao(p,'SUBMETIDO',mem.session.user,'Reenviado com ajustes');p.avaliador=null;toast('Projeto reenviado para a coordenação.')});render()},
+ salvar(){
+   const g=i=>document.getElementById(i);const v={titulo:g('f-titulo').value.trim(),tipo:g('f-tipo').value,resumo:g('f-resumo').value.trim(),inicio:g('f-inicio').value,fim:g('f-fim').value,integ:g('f-integ').value.split('\n').map(s=>s.trim()).filter(Boolean)};
+   const file=g('f-anexo').files[0];const erros=[];
+   if(v.titulo.length<5)erros.push('Informe o título (mínimo 5 caracteres).');
+   if(!v.tipo)erros.push('Escolha o tipo do projeto.');
+   if(v.resumo.length<50)erros.push('O resumo precisa de pelo menos 50 caracteres (atual: '+v.resumo.length+').');
+   if(!v.inicio||!v.fim)erros.push('Informe as datas de início e fim.');else if(v.fim<=v.inicio)erros.push('A data de fim deve ser posterior à de início.');
+   if(!v.integ.length)erros.push('Informe pelo menos um integrante.');
+   if(!file)erros.push('Anexe a proposta (PDF ou DOCX, até 10 MB).');
+   else if(!/\.(pdf|docx)$/i.test(file.name))erros.push('Tipo de arquivo não aceito. Use PDF ou DOCX.');
+   else if(file.size>10*1024*1024)erros.push('O arquivo passa de 10 MB.');
+   if(erros.length){mem.ui.erros=erros;mem.ui.errId='novo';render();restoreForm(v);return}
+   call('POST','/projetos',['PROPONENTE'],()=>{
+     S.seq++;const id='P-'+String(S.seq).padStart(4,'0');
+     S.projetos.unshift({id,proponente:mem.session.user,tipo:v.tipo,titulo:v.titulo,resumo:v.resumo,inicio:v.inicio,fim:v.fim,integrantes:v.integ,anexo:file.name+' ('+(file.size/1048576).toFixed(1).replace('.',',')+' MB)',status:'SUBMETIDO',avaliador:null,parecer:null,historico:[{de:null,para:'SUBMETIDO',por:mem.session.user,em:now(),obs:'Cadastro do projeto'}]});
+     toast('Projeto '+id+' cadastrado com status Submetido.');return {created:true}});
+   mem.ui.novo=false;mem.ui.erros=null;render()},
+ teste403(){ // simulação: proponente tenta abrir projeto de outro professor
+   const alvo=S.projetos.find(p=>p.proponente!==mem.session.user);if(alvo)A.ver(alvo.id)},
+ teste422(){
+   const p=S.projetos.find(x=>x.status==='SUBMETIDO')||S.projetos[0];
+   const alvo=Object.keys(ST).find(s=>s!==p.status&&!(FLOW[p.status]||[]).includes(s));
+   call('PUT','/projetos/'+p.id+'/status',['COORDENACAO'],()=>{transicao(p,alvo,mem.session.user,'')});render()},
+ teste403p(){
+   const p=S.projetos.find(x=>x.proponente===mem.session.user&&x.status==='EM_ANALISE')||S.projetos.find(x=>x.proponente===mem.session.user);
+   if(!p){toast('Sem projeto próprio para o teste.');return}
+   call('POST','/projetos/'+p.id+'/parecer',['AVALIADOR'],()=>{if(p.proponente===mem.session.user)throw new ApiError(403,'Conflito de interesse: você é proponente deste projeto.')});render()}
+};
+function restoreForm(v){const g=i=>document.getElementById(i);g('f-titulo').value=v.titulo;g('f-tipo').value=v.tipo;g('f-resumo').value=v.resumo;g('f-inicio').value=v.inicio;g('f-fim').value=v.fim;g('f-integ').value=v.integ.join('\n')}
+
+/* ---- visões ---- */
+const pill=s=>'<span class="pill s-'+s+'">'+ST[s]+'</span>';
+function lista(ps,acoes){
+  const f=mem.ui;
+  ps=ps.filter(p=>(!f.filtro||p.status===f.filtro)&&(!f.tipo||p.tipo===f.tipo));
+  const sel=(k,opts,lab)=>'<select aria-label="'+lab+'" data-f="'+k+'" style="width:auto"><option value="">'+lab+'</option>'+opts.map(([v,t])=>'<option value="'+v+'"'+(f[k]===v?' selected':'')+'>'+t+'</option>').join('')+'</select>';
+  return '<div class="row" style="margin-bottom:10px">'+sel('filtro',Object.entries(ST),'Todos os status')+sel('tipo',TIPOS.map(t=>[t,t]),'Todos os tipos')+'<span class="small muted">'+ps.length+' projeto(s)</span></div>'
+  +'<div class="scroll"><table><thead><tr><th>Código</th><th>Projeto</th><th>Tipo</th><th>Proponente</th><th>Status</th><th>Ação</th></tr></thead><tbody>'
+  +(ps.map(p=>'<tr><td class="id">'+p.id+'</td><td><b>'+esc(p.titulo)+'</b></td><td>'+p.tipo+'</td><td>'+esc(uname(p.proponente))+'</td><td>'+pill(p.status)+'</td><td>'+acoes(p)+'</td></tr>').join('')||'<tr><td colspan="6" class="muted">Nenhum projeto com esses filtros.</td></tr>')
+  +'</tbody></table></div>'
+}
+const btnVer=p=>'<button class="btn sm" data-a="ver" data-id="'+p.id+'">Abrir</button>';
+function erros(id){return mem.ui.erros&&mem.ui.errId===id?'<div class="err" role="alert"><b>Corrija antes de continuar:</b><ul>'+mem.ui.erros.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul></div>':''}
+function detalhe(){
+  const p=S.projetos.find(x=>x.id===mem.ui.detalhe);if(!p)return '';
+  const ss=mem.session;let extra='';
+  if(ss.papel==='AVALIADOR'&&p.status==='EM_ANALISE'&&p.avaliador===ss.user){
+    extra='<h3 style="margin:16px 0 8px">Emitir parecer</h3><div id="pf-'+p.id+'"><div class="row" style="margin-bottom:8px">'
+    +[['APROVADO','Aprovado'],['COM_PENDENCIAS','Com pendências'],['REPROVADO','Reprovado']].map(([v,t])=>'<label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400"><input type="radio" name="res" value="'+v+'"> '+t+'</label>').join('')
+    +'</div><label for="pj-'+p.id+'">Justificativa</label><textarea id="pj-'+p.id+'" placeholder="Fundamente o resultado do parecer."></textarea></div>'+erros(p.id)
+    +'<div class="row" style="margin-top:10px"><button class="btn primary" data-a="parecer" data-id="'+p.id+'">Registrar parecer</button></div>'}
+  if(ss.papel==='PROPONENTE'&&p.status==='COM_PENDENCIAS'&&p.proponente===ss.user)extra='<div class="row" style="margin-top:14px"><button class="btn primary" data-a="reenviar" data-id="'+p.id+'">Reenviar com ajustes</button></div>';
+  return '<section class="panel" aria-label="Detalhe do projeto"><div class="head"><h2>'+esc(p.titulo)+'</h2><button class="btn sm" data-a="fechar">Fechar</button></div>'
+  +'<dl><dt>Código</dt><dd class="id">'+p.id+'</dd><dt>Status</dt><dd>'+pill(p.status)+'</dd><dt>Tipo</dt><dd>'+p.tipo+'</dd><dt>Proponente</dt><dd>'+esc(uname(p.proponente))+'</dd><dt>Avaliador</dt><dd>'+(p.avaliador?esc(uname(p.avaliador)):'<span class="muted">não atribuído</span>')+'</dd>'
+  +'<dt>Período</dt><dd>'+p.inicio.split('-').reverse().join('/')+' a '+p.fim.split('-').reverse().join('/')+'</dd><dt>Integrantes</dt><dd>'+p.integrantes.map(esc).join('<br>')+'</dd><dt>Resumo</dt><dd>'+esc(p.resumo)+'</dd><dt>Anexo</dt><dd>'+esc(p.anexo)+' <span class="muted small">(armazenamento do Projeto 4 simulado)</span></dd>'
+  +(p.parecer?'<dt>Parecer</dt><dd>'+pill(p.parecer.resultado)+' '+esc(p.parecer.texto)+'<br><span class="muted small">'+esc(uname(p.parecer.por))+' · '+p.parecer.em+'</span></dd>':'')+'</dl>'
+  +extra+'<h3 style="margin:16px 0 8px">Histórico de status</h3><ul class="hist">'+p.historico.map(h=>'<li><b>'+(h.de?ST[h.de]+' → ':'')+ST[h.para]+'</b> · '+esc(uname(h.por))+' · '+h.em+(h.obs?'<br><span class="muted">'+esc(h.obs)+'</span>':'')+'</li>').join('')+'</ul></section>'
+}
+function vProponente(){
+  const meus=S.projetos.filter(p=>p.proponente===mem.session.user);
+  let form='';
+  if(mem.ui.novo)form='<section class="panel"><div class="head"><h2>Novo projeto</h2></div><div class="form">'
+   +'<div class="full"><label for="f-titulo">Título</label><input type="text" id="f-titulo"></div>'
+   +'<div><label for="f-tipo">Tipo</label><select id="f-tipo"><option value="">Selecione</option>'+TIPOS.map(t=>'<option>'+t+'</option>').join('')+'</select></div><div></div>'
+   +'<div><label for="f-inicio">Início</label><input type="date" id="f-inicio"></div><div><label for="f-fim">Fim</label><input type="date" id="f-fim"></div>'
+   +'<div class="full"><label for="f-resumo">Resumo (mínimo 50 caracteres)</label><textarea id="f-resumo"></textarea></div>'
+   +'<div class="full"><label for="f-integ">Integrantes (um por linha, com papel)</label><textarea id="f-integ" placeholder="Nome – orientador"></textarea></div>'
+   +'<div class="full"><label for="f-anexo">Proposta anexa (PDF ou DOCX, até 10 MB)</label><input type="file" id="f-anexo" accept=".pdf,.docx"></div></div>'
+   +erros('novo')+'<div class="row" style="margin-top:12px"><button class="btn primary" data-a="salvar">Cadastrar projeto</button><button class="btn" data-a="novo">Cancelar</button></div></section>';
+  return form+'<section class="panel"><div class="head"><h2>Meus projetos</h2><div class="row"><button class="btn sm ghost" data-a="teste403" title="Simulação de acesso indevido">Simular acesso a projeto de outro professor</button><button class="btn primary" data-a="novo">Novo projeto</button></div></div>'
+   +lista(meus,p=>btnVer(p))+'</section>'+detalhe()
+}
+function vCoord(){
+  const avs=USERS.filter(u=>u.roles.includes('AVALIADOR'));
+  return '<section class="panel"><div class="head"><h2>Projetos submetidos</h2><button class="btn sm ghost" data-a="teste422">Simular transição de status inválida</button></div>'
+  +lista(S.projetos,p=>btnVer(p)+(p.status==='SUBMETIDO'?'<div class="row" style="margin-top:6px"><select id="av-'+p.id+'" aria-label="Avaliador do projeto '+p.id+'" style="width:auto"><option value="">Avaliador…</option>'+avs.map(u=>'<option value="'+u.id+'">'+esc(u.nome)+'</option>').join('')+'</select><button class="btn sm primary" data-a="atribuir" data-id="'+p.id+'">Atribuir</button></div>':''))+'</section>'+detalhe()
+}
+function vAval(){
+  const meus=S.projetos.filter(p=>p.avaliador===mem.session.user);
+  return '<section class="panel"><div class="head"><h2>Projetos para avaliar</h2><button class="btn sm ghost" data-a="teste403p">Simular parecer no próprio projeto</button></div>'
+  +(meus.length?lista(meus,p=>btnVer(p)):'<p class="muted">Nenhum projeto atribuído a você.</p>')+'</section>'+detalhe()
+}
+function vDir(){
+  const t=S.projetos.length,cnt=k=>S.projetos.filter(p=>p.status===k).length;
+  const bars=(arr,get)=>arr.map(([k,l])=>{const n=get(k);return '<div class="bar"><span>'+l+'</span><span class="track"><i style="width:'+(t?n/t*100:0)+'%"></i></span><span>'+n+'</span></div>'}).join('');
+  const ev=[];S.projetos.forEach(p=>p.historico.forEach(h=>ev.push({p:p.id,...h})));
+  return '<section class="panel"><div class="head"><h2>Indicadores</h2></div><div class="kpi"><div><b>'+t+'</b>Projetos</div><div><b>'+cnt('EM_ANALISE')+'</b>Em análise</div><div><b>'+cnt('APROVADO')+'</b>Aprovados</div><div><b>'+(cnt('COM_PENDENCIAS')+cnt('REPROVADO'))+'</b>Pendentes ou reprovados</div></div>'
+  +'<h3 style="margin-bottom:6px">Por status</h3>'+bars(Object.entries(ST),cnt)+'<h3 style="margin:14px 0 6px">Por tipo</h3>'+bars(TIPOS.map(x=>[x,x]),k=>S.projetos.filter(p=>p.tipo===k).length)+'</section>'
+  +'<section class="panel"><h2 style="margin-bottom:8px">Últimas movimentações</h2><ul class="hist">'+ev.reverse().slice(0,6).map(h=>'<li><b>'+h.p+'</b> · '+(h.de?ST[h.de]+' → ':'')+ST[h.para]+' · '+esc(uname(h.por))+' · '+h.em+'</li>').join('')+'</ul></section>'
+}
+function vLogin(){
+  return '<section class="panel"><h2>Entrar</h2><p class="muted" style="margin:6px 0 0">Escolha um usuário de exemplo. O login real será feito pelo serviço do Projeto 1; aqui ele é simulado.</p><div class="login">'
+  +USERS.map(u=>'<button class="user" data-a="login" data-id="'+u.id+'"><b>'+esc(u.nome)+'</b><span>'+u.desc+'</span></button>').join('')+'</div></section>'
+}
+function render(){
+  const ss=mem.session;const se=document.getElementById('session');
+  if(ss){const u=USERS.find(x=>x.id===ss.user);
+    se.innerHTML='<span><b>'+esc(u.nome)+'</b></span>'+(u.roles.length>1?'<div class="tabs" role="group" aria-label="Perfil ativo">'+u.roles.map(r=>'<button class="tab" aria-pressed="'+(ss.papel===r)+'" data-a="papel" data-id="'+r+'">'+ROLE[r]+'</button>').join('')+'</div>':'<span class="pill s-SUBMETIDO">'+ROLE[ss.papel]+'</span>')
+     +'<span class="tok" title="Token JWT simulado">'+ss.token+'</span><button class="btn sm" data-a="expirar">Expirar token</button><button class="btn sm" data-a="sair">Sair</button>'}
+  else se.innerHTML='<span class="muted">Sem sessão</span>';
+  document.getElementById('main').innerHTML=!ss?vLogin():({PROPONENTE:vProponente,COORDENACAO:vCoord,AVALIADOR:vAval,DIRECAO:vDir}[ss.papel])();
+  renderLog();
+}
+function renderLog(){document.getElementById('log').innerHTML=S.log.length?S.log.map(l=>'<div>'+l.t+' <span class="code '+(l.code<300?'c2':'c4')+'">'+l.code+'</span> '+l.method+' '+esc(l.path)+'<br><span class="muted">'+esc(l.u)+'</span></div>').join(''):'<span class="muted">Nenhuma requisição ainda.</span>'}
+let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4200)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(A[a])A[a](b.dataset.id)});
+document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.f;if(f)A.filtro(f,e.target.value)});
+render();
+})();
+</script>
