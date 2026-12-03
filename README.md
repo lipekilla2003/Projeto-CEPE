@@ -12,7 +12,7 @@ Como executar
 
 Não há instalação nem servidor.
 
-Baixe o arquivo index.html (ou clone o repositório).
+Baixe o arquivo prototipo_cepeV01.html (ou clone o repositório).
 Abra o arquivo em um navegador atual (Chrome, Edge ou Firefox).
 
 Se o repositório estiver publicado no GitHub Pages, basta abrir o endereço da página.
